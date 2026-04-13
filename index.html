@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="description" content="MindID LAB Technology — İnteraktif 3D şehir deneyimi. Akıllı teknoloji. Gerçek sonuçlar." />
+<meta property="og:title" content="MindID LAB Technology — Game Mode" />
+<meta property="og:description" content="Şehre gir, van ile dolan, hizmetlerimizi keşfet." />
+<meta property="og:type" content="website" />
+<meta name="theme-color" content="#100a2c" />
+<title>MindID LAB Technology — Game Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #e4e0d2;
+  color: #eeeadc;
+  font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  background: linear-gradient(180deg, #cfd4e0 0%, #e4e0d2 100%);
+}
+canvas { display: block; outline: none; }
+.hidden { opacity: 0 !important; pointer-events: none !important; }
+.fade { transition: opacity 0.8s cubic-bezier(0.65, 0, 0.35, 1); }
+/* LOADER */
+#loader {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #100a2c;
+  z-index: 9999;
+  transition: opacity 0.6s ease;
+}
+#loader .ring {
+  width: 52px;
+  height: 52px;
+  border: 3px solid rgba(238, 234, 220, 0.15);
+  border-top-color: #eeeadc;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ====== INTRO OVERLAY ====== */
+#intro {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 32px;
+  z-index: 50;
+  background: radial-gradient(ellipse at center, rgba(16, 10, 44, 0.55) 0%, rgba(16, 10, 44, 0.85) 100%);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  text-align: center;
+  color: #eeeadc;
+  transition: opacity 0.9s ease;
+}
+#intro .brand {
+  font-weight: 900;
+  font-size: clamp(28px, 5vw, 54px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #eeeadc;
+}
+#intro .brand span { color: #eeeadc; opacity: 0.55; font-weight: 500; }
+#intro .tag {
+  font-weight: 500;
+  font-size: clamp(12px, 1.4vw, 15px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-top: -12px;
+}
+#intro .enter {
+  margin-top: 18px;
+  padding: 16px 34px;
+  border: 1.5px solid #eeeadc;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: clamp(13px, 1.3vw, 15px);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #eeeadc;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease;
+  animation: pulse 2.2s ease-in-out infinite;
+}
+#intro .enter:hover { background: #eeeadc; color: #100a2c; transform: translateY(-2px); }
+#intro .hint {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  opacity: 0.45;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(238, 234, 220, 0.35); }
+  50% { box-shadow: 0 0 0 14px rgba(238, 234, 220, 0); }
+}
+
+/* ====== TOP HUD ====== */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+#hud.on { opacity: 1; }
+.hud-top {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  background: rgba(16, 10, 44, 0.55);
+  border: 1px solid rgba(238, 234, 220, 0.15);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #eeeadc;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.hud-top .dot { width: 6px; height: 6px; border-radius: 50%; background: #eeeadc; opacity: 0.7; }
+.hud-counter {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 10px 16px;
+  background: rgba(16, 10, 44, 0.55);
+  border: 1px solid rgba(238, 234, 220, 0.15);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #eeeadc;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.hud-counter b { font-weight: 800; font-size: 14px; margin: 0 2px; }
+.hud-hint {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  background: rgba(16, 10, 44, 0.55);
+  border: 1px solid rgba(238, 234, 220, 0.12);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #eeeadc;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.hud-enter {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translate(-50%, 12px);
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: #eeeadc;
+  color: #100a2c;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 28px rgba(16, 10, 44, 0.4), 0 0 0 3px rgba(238, 234, 220, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  cursor: pointer;
+}
+.hud-enter.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.hud-enter .pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #03045E;
+  margin-right: 8px;
+  vertical-align: middle;
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.6; }
+}
+
+/* ====== MOBILE D-PAD ====== */
+#dpad {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 168px;
+  height: 168px;
+  z-index: 30;
+  display: none;
+  pointer-events: none;
+}
+#dpad.on { display: block; }
+#dpad button {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  background: rgba(16, 10, 44, 0.55);
+  border: 1px solid rgba(238, 234, 220, 0.2);
+  color: #eeeadc;
+  border-radius: 14px;
+  font-size: 22px;
+  font-weight: 800;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+  touch-action: manipulation;
+}
+#dpad button:active, #dpad button.pressed { background: rgba(238, 234, 220, 0.9); color: #100a2c; transform: scale(0.94); }
+#dpad .up { top: 0; left: 57px; }
+#dpad .down { bottom: 0; left: 57px; }
+#dpad .left { left: 0; top: 57px; }
+#dpad .right { right: 0; top: 57px; }
+#dpad .action {
+  left: 57px; top: 57px;
+  width: 54px; height: 54px;
+  background: rgba(238, 234, 220, 0.1);
+  font-size: 14px; letter-spacing: 0.1em;
+}
+
+/* ====== SIDE PANEL ====== */
+#panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(460px, 100%);
+  height: 100vh;
+  background: linear-gradient(180deg, #100a2c 0%, #1c1242 100%);
+  color: #eeeadc;
+  z-index: 40;
+  transform: translateX(102%);
+  transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+  box-shadow: -20px 0 60px rgba(16, 10, 44, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#panel.open { transform: translateX(0); }
+#panel header {
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid rgba(238, 234, 220, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#panel .tag-small {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  margin-bottom: 8px;
+}
+#panel h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+#panel .close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(238, 234, 220, 0.2);
+  border-radius: 50%;
+  background: transparent;
+  color: #eeeadc;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+}
+#panel .close:hover { background: rgba(238, 234, 220, 0.1); }
+#panel .content {
+  padding: 24px 28px 32px;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(238,234,220,0.2) transparent;
+}
+#panel .desc { font-size: 15px; line-height: 1.65; opacity: 0.88; margin-bottom: 20px; }
+#panel .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+#panel .tags span {
+  padding: 6px 12px;
+  background: rgba(238, 234, 220, 0.08);
+  border: 1px solid rgba(238, 234, 220, 0.15);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #eeeadc;
+}
+#panel .links { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+#panel .links a {
+  color: #eeeadc;
+  text-decoration: none;
+  padding: 12px 14px;
+  background: rgba(238, 234, 220, 0.06);
+  border: 1px solid rgba(238, 234, 220, 0.12);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: background 0.2s ease, transform 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#panel .links a:hover { background: rgba(238, 234, 220, 0.12); transform: translateX(3px); }
+#panel .cta {
+  display: inline-block;
+  padding: 14px 26px;
+  background: #eeeadc;
+  color: #100a2c;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  transition: transform 0.2s ease;
+}
+#panel .cta:hover { transform: translateY(-2px); }
+#panel footer {
+  padding: 16px 28px;
+  border-top: 1px solid rgba(238, 234, 220, 0.08);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.4;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  #panel { width: 100%; }
+  #panel h2 { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<div id="loader"><div class="ring"></div></div>
+<canvas id="scene"></canvas>
+
+<!-- ========== INTRO OVERLAY ========== -->
+<div id="intro">
+  <div class="brand">MindID<span> LAB</span></div>
+  <div class="tag">Technology · Muğla / Bodrum</div>
+  <button class="enter" id="enterBtn">ENTER — Şehre Gir</button>
+  <div class="hint">ENTER · SPACE · veya dokun</div>
+</div>
+
+<!-- ========== IN-GAME HUD ========== -->
+<div id="hud">
+  <div class="hud-top"><span class="dot"></span>MindID LAB · City</div>
+  <div class="hud-counter">Keşfedilen <b id="discCount">0</b>/<b>8</b></div>
+  <div class="hud-hint" id="hudHint">Ok tuşları ile sür · SPACE ile gir</div>
+  <div class="hud-enter" id="enterBuilding"><span class="pulse-dot"></span><span id="enterLabel">İÇERİ GİR</span></div>
+</div>
+
+<!-- ========== MOBILE D-PAD ========== -->
+<div id="dpad">
+  <button class="up" data-dir="up" aria-label="İleri">▲</button>
+  <button class="down" data-dir="down" aria-label="Geri">▼</button>
+  <button class="left" data-dir="left" aria-label="Sol">◀</button>
+  <button class="right" data-dir="right" aria-label="Sağ">▶</button>
+  <button class="action" data-dir="action" aria-label="Gir">GİR</button>
+</div>
+
+<!-- ========== SIDE PANEL ========== -->
+<aside id="panel" aria-hidden="true">
+  <header>
+    <div>
+      <div class="tag-small" id="panelTag">MindID LAB</div>
+      <h2 id="panelTitle">Bina</h2>
+    </div>
+    <button class="close" id="panelClose" aria-label="Kapat">✕</button>
+  </header>
+  <div class="content" id="panelContent"></div>
+  <footer>Esc · ← Şehre Dön</footer>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+// ============================================
+// MindID LAB Technology — Game Mode
+// ============================================
+
+const PAL = {
+  navy:      0x100a2c, // service buildings
+  blue:      0x1c1242, // page buildings
+  cream:     0xeeeadc, // UI, text, accents
+  bg:        0xe4e0d2, // ground
+  deepNavy:  0x03045e, // van body
+  darkDeco:  0x0A1640, // decorative
+  deco2:     0x0d0d2b, // decorative alt
+  asphalt:   0x1a1a2e, // roads
+  curb:      0x100a2c, // kerbs
+  lane:      0xeeeadc, // road lines
+  treeLeaf:  0x1a3a1a,
+  treeTrunk: 0x3d2b1a,
+  black:     0x111111,
+  sky:       0xcfd4e0
+};
+
+const STATE = {
+  started: false,
+  introPlaying: false,
+  discovered: new Set(),
+  nearby: null,           // nearby interactive building ref
+  panelOpen: false,
+  mobile: matchMedia('(hover: none) and (pointer: coarse)').matches,
+  keys: { up:false, down:false, left:false, right:false, action:false },
+  dpad: { up:false, down:false, left:false, right:false },
+  clock: null,
+  tapGoal: null
+};
+
+// ============================================
+// Renderer / Scene / Camera
+// ============================================
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: false,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = false;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PAL.sky);
+scene.fog = new THREE.Fog(PAL.sky, 120, 380);
+
+const camera = new THREE.PerspectiveCamera(
+  50,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+// Initial top-down position (shown while intro overlay visible)
+camera.position.set(0, 220, 180);
+camera.lookAt(0, 0, 0);
+
+// ============================================
+// Lighting (aydınlık, gölgesiz)
+// ============================================
+const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffffff, 0.6);
+sun.position.set(80, 140, 60);
+sun.castShadow = false;
+scene.add(sun);
+
+const hemi = new THREE.HemisphereLight(0xdfe5f0, 0xbfb8a4, 0.35);
+scene.add(hemi);
+
+// ============================================
+// Global holders — filled by later phases
+// ============================================
+const WORLD = {
+  ground: null,
+  roads: [],
+  roadTiles: new Set(),       // "x,z" keys of walkable tiles
+  buildings: [],              // {mesh, label, info, bbox, center}
+  decorativeBuildings: [],
+  trees: [],
+  van: null,
+  vanWheels: [],
+  npcVans: [],
+  labels: []
+};
+window.__WORLD = WORLD;
+window.__STATE = STATE;
+
+// ============================================
+// Ground
+// ============================================
+const GRID = { size: 10, tile: 28 };  // 10x10 tiles, each 28 units
+const WORLD_EXTENT = GRID.size * GRID.tile;
+
+const groundGeom = new THREE.PlaneGeometry(WORLD_EXTENT * 2.2, WORLD_EXTENT * 2.2, 1, 1);
+const groundMat = new THREE.MeshLambertMaterial({ color: PAL.bg });
+const ground = new THREE.Mesh(groundGeom, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0;
+ground.receiveShadow = false;
+scene.add(ground);
+WORLD.ground = ground;
+
+// ============================================
+// Helpers
+// ============================================
+function tileKey(x, z) { return x + ',' + z; }
+function tileToWorld(tx, tz) {
+  // tile coords range: -GRID.size/2 .. GRID.size/2
+  return {
+    x: (tx + 0.5 - GRID.size / 2) * GRID.tile,
+    z: (tz + 0.5 - GRID.size / 2) * GRID.tile
+  };
+}
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+// ============================================
+// ROAD GRID
+// ============================================
+// Road layout: certain rows/cols are streets. Others = blocks.
+const ROAD_ROWS = [0, 3, 6, 9];
+const ROAD_COLS = [0, 3, 6, 9];
+
+function isRoadTile(tx, tz) {
+  return ROAD_ROWS.indexOf(tz) !== -1 || ROAD_COLS.indexOf(tx) !== -1;
+}
+function isIntersection(tx, tz) {
+  return ROAD_ROWS.indexOf(tz) !== -1 && ROAD_COLS.indexOf(tx) !== -1;
+}
+
+const roadMat = new THREE.MeshLambertMaterial({ color: PAL.asphalt });
+const curbMat = new THREE.MeshLambertMaterial({ color: PAL.curb });
+const laneMat = new THREE.MeshBasicMaterial({ color: PAL.lane });
+
+// Generate roads & curbs
+const roadGroup = new THREE.Group();
+scene.add(roadGroup);
+
+for (let tx = 0; tx < GRID.size; tx++) {
+  for (let tz = 0; tz < GRID.size; tz++) {
+    if (!isRoadTile(tx, tz)) continue;
+
+    WORLD.roadTiles.add(tileKey(tx, tz));
+
+    const pos = tileToWorld(tx, tz);
+
+    // Road surface (slightly above ground to avoid z-fighting)
+    const tile = new THREE.Mesh(
+      new THREE.PlaneGeometry(GRID.tile, GRID.tile),
+      roadMat
+    );
+    tile.rotation.x = -Math.PI / 2;
+    tile.position.set(pos.x, 0.02, pos.z);
+    roadGroup.add(tile);
+
+    // Lane markings on straight roads (not intersections)
+    if (!isIntersection(tx, tz)) {
+      const isHorizontal = ROAD_ROWS.indexOf(tz) !== -1;
+      // Dashed center line via 4 small bars
+      for (let i = 0; i < 4; i++) {
+        const dash = new THREE.Mesh(
+          new THREE.PlaneGeometry(
+            isHorizontal ? 2.4 : 0.22,
+            isHorizontal ? 0.22 : 2.4
+          ),
+          laneMat
+        );
+        dash.rotation.x = -Math.PI / 2;
+        const off = (i - 1.5) * (GRID.tile / 4);
+        dash.position.set(
+          isHorizontal ? pos.x + off : pos.x,
+          0.05,
+          isHorizontal ? pos.z : pos.z + off
+        );
+        roadGroup.add(dash);
+      }
+    }
+  }
+}
+
+// Curbs — thin borders around block tiles (non-road) adjacent to road tiles
+const curbHeight = 0.6;
+for (let tx = 0; tx < GRID.size; tx++) {
+  for (let tz = 0; tz < GRID.size; tz++) {
+    if (isRoadTile(tx, tz)) continue;
+    const pos = tileToWorld(tx, tz);
+    // For each of the 4 sides, if neighbor is a road tile, draw curb edge
+    const sides = [
+      { dx:  1, dz:  0, len: GRID.tile, rotY: 0,           dir:  'x' },
+      { dx: -1, dz:  0, len: GRID.tile, rotY: 0,           dir: 'x' },
+      { dx:  0, dz:  1, len: GRID.tile, rotY: Math.PI / 2, dir: 'z' },
+      { dx:  0, dz: -1, len: GRID.tile, rotY: Math.PI / 2, dir: 'z' }
+    ];
+    sides.forEach(s => {
+      const nx = tx + s.dx, nz = tz + s.dz;
+      if (nx < 0 || nx >= GRID.size || nz < 0 || nz >= GRID.size) return;
+      if (!isRoadTile(nx, nz)) return;
+      const curb = new THREE.Mesh(
+        new THREE.BoxGeometry(s.dir === 'x' ? 0.6 : GRID.tile, curbHeight, s.dir === 'x' ? GRID.tile : 0.6),
+        curbMat
+      );
+      curb.position.set(
+        pos.x + s.dx * (GRID.tile / 2 - 0.3),
+        curbHeight / 2,
+        pos.z + s.dz * (GRID.tile / 2 - 0.3)
+      );
+      roadGroup.add(curb);
+    });
+  }
+}
+
+// ============================================
+// INTERACTIVE BUILDING DEFINITIONS (positions locked)
+// ============================================
+const INTERACTIVE = [
+  { id:'ai',       title:'AI Otomasyon',            tx:1, tz:1, color: PAL.navy,
+    tagSmall:'Hizmet · 01',
+    desc:'n8n workflow otomasyonları, Claude API entegrasyonları ve tam-uçtan agent sistemleri. İş akışlarınızı akıllandırır, insan saatini üretime çeviririz.',
+    tags:['n8n','Claude API','AI Agents','CRM'] },
+
+  { id:'web',      title:'Web & Yazılım',           tx:4, tz:1, color: PAL.navy,
+    tagSmall:'Hizmet · 02',
+    desc:'Kurumsal siteler ve enterprise web uygulamaları. Three.js, React ve performans odaklı altyapılarla markanızın dijital vitrinini kurarız.',
+    tags:['Three.js','React','Enterprise','Performans'] },
+
+  { id:'app',      title:'App Geliştirme',          tx:7, tz:1, color: PAL.navy,
+    tagSmall:'Hizmet · 03',
+    desc:'iOS, Android ve cross-platform mobil uygulamalar; kullanıcı deneyimi odaklı tasarım ve sorunsuz deploy süreçleri.',
+    tags:['Mobile','Cross-platform','UI/UX','Deploy'] },
+
+  { id:'llm',      title:'Yapay Zeka Çözümleri',    tx:1, tz:4, color: PAL.navy,
+    tagSmall:'Hizmet · 04',
+    desc:'Şirketinize özel LLM entegrasyonları, fine-tuning ve stratejik danışmanlık. AI modelleri iş süreçlerinize gömülür.',
+    tags:['LLM','Fine-tuning','Entegrasyon','Danışmanlık'] },
+
+  { id:'portfolio',title:'Portfolyo',               tx:4, tz:4, color: PAL.blue,
+    tagSmall:'Sayfa · 05',
+    desc:'Tamamladığımız projeler, case study\'ler ve müşteri başarı hikayeleri. Neyi, nasıl hayata geçirdik?',
+    tags:['Case Studies','Projeler','Referanslar'] },
+
+  { id:'contact',  title:'İletişim',                tx:7, tz:4, color: PAL.blue,
+    tagSmall:'Sayfa · 06',
+    desc:'Bir proje fikri veya soru mu var? Aşağıdaki kanallardan doğrudan ulaşın.',
+    tags:[],
+    links:[
+      { label:'mindidai.com',        href:'https://mindidai.com', icon:'🌐' },
+      { label:'hello@mindidai.com',  href:'mailto:hello@mindidai.com', icon:'✉️' },
+      { label:'@mindidai',           href:'https://instagram.com/mindidai', icon:'📱' }
+    ] },
+
+  { id:'about',    title:'Hakkımızda',              tx:1, tz:7, color: PAL.blue,
+    tagSmall:'Sayfa · 07',
+    desc:'MindID LAB Technology — Muğla / Bodrum merkezli. "Akıllı teknoloji. Gerçek sonuçlar." Ufak ama odaklı bir ekiple, ölçülebilir etki üretiriz.',
+    tags:['Muğla/Bodrum','Ekip','Vizyon'] },
+
+  { id:'blog',     title:'Blog',                    tx:4, tz:7, color: PAL.blue,
+    tagSmall:'Sayfa · 08',
+    desc:'Yapay zeka, teknoloji ve dijital dönüşüm üzerine notlar. Uzun okuma makaleleri, kısa rehberler ve güncel içerikler.',
+    tags:['Makaleler','Rehberler','Güncel'] }
+];
+// Quick lookup by tile
+const INTERACTIVE_MAP = new Map();
+INTERACTIVE.forEach(b => INTERACTIVE_MAP.set(tileKey(b.tx, b.tz), b));
+
+// ============================================
+// DECORATIVE BUILDINGS + TREES
+// ============================================
+// Seeded RNG (deterministic layout across sessions)
+function mulberry32(a) {
+  return function() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(42);
+
+const decoColors = [PAL.darkDeco, PAL.deco2, PAL.blue];
+const buildingsGroup = new THREE.Group();
+scene.add(buildingsGroup);
+
+for (let tx = 0; tx < GRID.size; tx++) {
+  for (let tz = 0; tz < GRID.size; tz++) {
+    if (isRoadTile(tx, tz)) continue;
+    if (INTERACTIVE_MAP.has(tileKey(tx, tz))) continue;
+
+    // ~72% chance of a decorative building on each free block tile
+    if (rand() > 0.72) continue;
+
+    const pos = tileToWorld(tx, tz);
+
+    // Building: 1-3 stacked boxes for variety
+    const clusterCount = rand() < 0.25 ? 2 : 1;
+    const color = decoColors[Math.floor(rand() * decoColors.length)];
+    const mat = new THREE.MeshLambertMaterial({ color });
+
+    for (let c = 0; c < clusterCount; c++) {
+      const w = 8 + rand() * 10;
+      const d = 8 + rand() * 10;
+      const h = 8 + rand() * 20;
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const ox = (rand() - 0.5) * (GRID.tile - w - 4);
+      const oz = (rand() - 0.5) * (GRID.tile - d - 4);
+      box.position.set(pos.x + ox, h / 2, pos.z + oz);
+      buildingsGroup.add(box);
+      WORLD.decorativeBuildings.push(box);
+
+      // Roof accent — small top box in slightly lighter tone
+      if (rand() < 0.6) {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.5, 1.2, d * 0.5),
+          new THREE.MeshLambertMaterial({ color: PAL.blue })
+        );
+        cap.position.set(box.position.x, h + 0.6, box.position.z);
+        buildingsGroup.add(cap);
+      }
+    }
+  }
+}
+
+// ============================================
+// TREES (low-poly: icosahedron leaves + cylinder trunk)
+// ============================================
+const treeLeafMat = new THREE.MeshLambertMaterial({ color: PAL.treeLeaf, flatShading: true });
+const treeTrunkMat = new THREE.MeshLambertMaterial({ color: PAL.treeTrunk });
+const treeLeafGeom = new THREE.IcosahedronGeometry(1.8, 0);
+const treeTrunkGeom = new THREE.CylinderGeometry(0.3, 0.35, 1.4, 6);
+
+function addTree(x, z, scale) {
+  const grp = new THREE.Group();
+  const trunk = new THREE.Mesh(treeTrunkGeom, treeTrunkMat);
+  trunk.position.y = 0.7 * scale;
+  trunk.scale.setScalar(scale);
+  grp.add(trunk);
+  const leaves = new THREE.Mesh(treeLeafGeom, treeLeafMat);
+  leaves.position.y = (1.4 + 1.4) * scale;
+  leaves.scale.setScalar(scale);
+  grp.add(leaves);
+  grp.position.set(x, 0, z);
+  scene.add(grp);
+  WORLD.trees.push(grp);
+}
+
+// Place trees along road-edges of block tiles
+for (let tx = 0; tx < GRID.size; tx++) {
+  for (let tz = 0; tz < GRID.size; tz++) {
+    if (isRoadTile(tx, tz)) continue;
+    const pos = tileToWorld(tx, tz);
+    const neighbors = [
+      { dx:  1, dz:  0 }, { dx: -1, dz:  0 },
+      { dx:  0, dz:  1 }, { dx:  0, dz: -1 }
+    ];
+    neighbors.forEach(n => {
+      const nx = tx + n.dx, nz = tz + n.dz;
+      if (nx < 0 || nx >= GRID.size || nz < 0 || nz >= GRID.size) return;
+      if (!isRoadTile(nx, nz)) return;
+      if (rand() < 0.45) {
+        const jitter = (rand() - 0.5) * 5;
+        const off = GRID.tile / 2 - 1.4;
+        const scale = 0.9 + rand() * 0.5;
+        addTree(
+          pos.x + n.dx * off + (n.dx === 0 ? jitter : 0),
+          pos.z + n.dz * off + (n.dz === 0 ? jitter : 0),
+          scale
+        );
+      }
+    });
+  }
+}
+
+// ============================================
+// INTERACTIVE BUILDINGS (8 — glow + label)
+// ============================================
+function makeLabelTexture(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 220;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Pill background
+  const padX = 40, padY = 28;
+  ctx.font = '800 78px Montserrat, system-ui, sans-serif';
+  const metrics = ctx.measureText(text);
+  const textW = metrics.width;
+  const pillW = textW + padX * 2;
+  const pillH = 150;
+  const pillX = (canvas.width - pillW) / 2;
+  const pillY = (canvas.height - pillH) / 2;
+
+  // Rounded rect
+  const r = pillH / 2;
+  ctx.fillStyle = 'rgba(16, 10, 44, 0.92)';
+  ctx.beginPath();
+  ctx.moveTo(pillX + r, pillY);
+  ctx.lineTo(pillX + pillW - r, pillY);
+  ctx.arc(pillX + pillW - r, pillY + r, r, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(pillX + r, pillY + pillH);
+  ctx.arc(pillX + r, pillY + r, r, Math.PI / 2, -Math.PI / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Border
+  ctx.strokeStyle = 'rgba(238, 234, 220, 0.35)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Text
+  ctx.fillStyle = '#eeeadc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildInteractive(info) {
+  const pos = tileToWorld(info.tx, info.tz);
+  const w = 14, d = 14, h = 18 + (info.color === PAL.blue ? 2 : 0);
+
+  const mat = new THREE.MeshLambertMaterial({
+    color: info.color,
+    emissive: 0x000000,
+    emissiveIntensity: 1
+  });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  box.position.set(pos.x, h / 2, pos.z);
+  buildingsGroup.add(box);
+
+  // Roof accent
+  const capMat = new THREE.MeshLambertMaterial({ color: PAL.cream });
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, 1.6, d * 0.55), capMat);
+  cap.position.set(pos.x, h + 0.8, pos.z);
+  buildingsGroup.add(cap);
+
+  // Outline wireframe (hidden until nearby)
+  const outlineGeom = new THREE.BoxGeometry(w + 0.6, h + 0.6, d + 0.6);
+  const outlineMat = new THREE.MeshBasicMaterial({
+    color: PAL.cream,
+    wireframe: true,
+    transparent: true,
+    opacity: 0
+  });
+  const outline = new THREE.Mesh(outlineGeom, outlineMat);
+  outline.position.copy(box.position);
+  buildingsGroup.add(outline);
+
+  // Floating label (billboard)
+  const labelTex = makeLabelTexture(info.title);
+  const labelMat = new THREE.MeshBasicMaterial({
+    map: labelTex,
+    transparent: true,
+    depthWrite: false
+  });
+  const labelGeom = new THREE.PlaneGeometry(18, 3.9);
+  const label = new THREE.Mesh(labelGeom, labelMat);
+  label.position.set(pos.x, h + 6.5, pos.z);
+  scene.add(label);
+  WORLD.labels.push(label);
+
+  // Bounding info for proximity checks
+  const entry = {
+    info,
+    mesh: box,
+    mat,
+    outline,
+    outlineMat,
+    label,
+    center: new THREE.Vector3(pos.x, 0, pos.z),
+    size: { w, h, d },
+    nearRadius: 17,
+    floatSeed: Math.random() * Math.PI * 2
+  };
+  WORLD.buildings.push(entry);
+  return entry;
+}
+
+INTERACTIVE.forEach(buildInteractive);
+
+// Cream halo under each interactive building (visual anchor, not a lightmap)
+(function addHalos() {
+  const haloCanvas = document.createElement('canvas');
+  haloCanvas.width = haloCanvas.height = 256;
+  const hctx = haloCanvas.getContext('2d');
+  const g = hctx.createRadialGradient(128, 128, 10, 128, 128, 122);
+  g.addColorStop(0, 'rgba(238, 234, 220, 0.35)');
+  g.addColorStop(0.6, 'rgba(238, 234, 220, 0.08)');
+  g.addColorStop(1, 'rgba(238, 234, 220, 0)');
+  hctx.fillStyle = g;
+  hctx.fillRect(0, 0, 256, 256);
+  const haloTex = new THREE.CanvasTexture(haloCanvas);
+  WORLD.buildings.forEach(b => {
+    const halo = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 22),
+      new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false })
+    );
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.set(b.center.x, 0.035, b.center.z);
+    scene.add(halo);
+    b.halo = halo;
+  });
+})();
+
+// Rebuild label textures once the Montserrat font is actually loaded
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    WORLD.buildings.forEach(b => {
+      const tex = makeLabelTexture(b.info.title);
+      b.label.material.map.dispose();
+      b.label.material.map = tex;
+      b.label.material.needsUpdate = true;
+    });
+  });
+}
+
+// ============================================
+// LABEL BILLBOARD + FLOAT + GLOW UPDATE (proximity)
+// ============================================
+function updateProximity(dt, t) {
+  if (!STATE.started || !WORLD.van) return;
+
+  const vanPos = WORLD.van.position;
+  let best = null, bestDist = Infinity;
+
+  WORLD.buildings.forEach(b => {
+    const dx = b.center.x - vanPos.x;
+    const dz = b.center.z - vanPos.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    const isNear = dist < b.nearRadius;
+
+    // Outline fade
+    const target = isNear ? 0.55 : 0;
+    b.outlineMat.opacity = lerp(b.outlineMat.opacity, target, 0.12);
+
+    // Emissive glow
+    const glow = isNear ? 0.35 : 0;
+    b.mat.emissive.setHex(isNear ? PAL.cream : 0x000000);
+    b.mat.emissiveIntensity = lerp(b.mat.emissiveIntensity || 0, glow, 0.1);
+
+    if (isNear && dist < bestDist) { bestDist = dist; best = b; }
+
+    // Label bob
+    b.label.position.y = b.size.h + 6.5 + Math.sin(t * 1.4 + b.floatSeed) * 0.35;
+    // Billboard to camera (Y-axis only for stability)
+    b.label.lookAt(camera.position.x, b.label.position.y, camera.position.z);
+  });
+
+  STATE.nearby = best;
+  const enterBtn = document.getElementById('enterBuilding');
+  if (best) {
+    document.getElementById('enterLabel').textContent = 'İÇERİ GİR · ' + best.info.title.toUpperCase();
+    enterBtn.classList.add('show');
+  } else {
+    enterBtn.classList.remove('show');
+  }
+}
+
+// ============================================
+// VAN — MindID LAB delivery van (BoxGeometry build)
+// ============================================
+function makeVanBrandTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#03045E';
+  ctx.fillRect(0, 0, c.width, c.height);
+  // Cream stripe
+  ctx.fillStyle = '#e4e0d2';
+  ctx.fillRect(0, 30, c.width, 6);
+  ctx.fillRect(0, c.height - 40, c.width, 6);
+  // Logo text
+  ctx.fillStyle = '#eeeadc';
+  ctx.font = '900 120px Montserrat, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MindID LAB', c.width / 2, c.height / 2 + 4);
+  // Subline
+  ctx.font = '600 34px Montserrat, system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(238,234,220,0.55)';
+  ctx.fillText('TECHNOLOGY · MUĞLA', c.width / 2, c.height / 2 + 74);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildVan() {
+  const van = new THREE.Group();
+
+  // Main cargo body
+  const bodyMat = new THREE.MeshLambertMaterial({ color: PAL.deepNavy });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 6.2), bodyMat);
+  body.position.y = 1.9;
+  van.add(body);
+
+  // Cabin (slightly shorter front section)
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.0, 2.2), bodyMat);
+  cabin.position.set(0, 1.7, -3.4);
+  van.add(cabin);
+
+  // Roof cream panel
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(3.0, 0.12, 6.0),
+    new THREE.MeshLambertMaterial({ color: PAL.cream })
+  );
+  roof.position.set(0, 3.1, 0.1);
+  van.add(roof);
+
+  // Cream side stripes (branding planes on both sides)
+  const brandTex = makeVanBrandTexture();
+  const brandMat = new THREE.MeshBasicMaterial({ map: brandTex, transparent: false });
+  const sideGeom = new THREE.PlaneGeometry(5.6, 1.4);
+  const sideL = new THREE.Mesh(sideGeom, brandMat);
+  sideL.position.set(-1.61, 1.95, 0.4);
+  sideL.rotation.y = -Math.PI / 2;
+  van.add(sideL);
+  const sideR = new THREE.Mesh(sideGeom, brandMat);
+  sideR.position.set(1.61, 1.95, 0.4);
+  sideR.rotation.y = Math.PI / 2;
+  van.add(sideR);
+
+  // Windshield (front, tilted)
+  const windshield = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 1.3),
+    new THREE.MeshBasicMaterial({
+      color: 0xeeeadc,
+      transparent: true,
+      opacity: 0.32,
+      side: THREE.DoubleSide
+    })
+  );
+  windshield.position.set(0, 2.2, -4.52);
+  windshield.rotation.x = -0.18;
+  van.add(windshield);
+
+  // Side windows (cabin)
+  const sideWin = new THREE.PlaneGeometry(1.6, 0.85);
+  const winMat = new THREE.MeshBasicMaterial({
+    color: 0xeeeadc, transparent: true, opacity: 0.28, side: THREE.DoubleSide
+  });
+  const winL = new THREE.Mesh(sideWin, winMat);
+  winL.position.set(-1.62, 2.35, -3.4);
+  winL.rotation.y = -Math.PI / 2;
+  van.add(winL);
+  const winR = new THREE.Mesh(sideWin, winMat);
+  winR.position.set(1.62, 2.35, -3.4);
+  winR.rotation.y = Math.PI / 2;
+  van.add(winR);
+
+  // Headlights
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xeeeadc });
+  const headGeom = new THREE.BoxGeometry(0.7, 0.35, 0.1);
+  const hL = new THREE.Mesh(headGeom, headMat);
+  hL.position.set(-0.95, 1.45, -4.55);
+  van.add(hL);
+  const hR = new THREE.Mesh(headGeom, headMat);
+  hR.position.set(0.95, 1.45, -4.55);
+  van.add(hR);
+
+  // Taillights
+  const tailMat = new THREE.MeshBasicMaterial({ color: PAL.cream });
+  const tailGeom = new THREE.BoxGeometry(0.5, 0.3, 0.08);
+  const tL = new THREE.Mesh(tailGeom, tailMat);
+  tL.position.set(-1.2, 2.2, 3.12);
+  van.add(tL);
+  const tR = new THREE.Mesh(tailGeom, tailMat);
+  tR.position.set(1.2, 2.2, 3.12);
+  van.add(tR);
+
+  // Wheels
+  const wheelGeom = new THREE.CylinderGeometry(0.75, 0.75, 0.55, 14);
+  const wheelMat = new THREE.MeshLambertMaterial({ color: PAL.black });
+  const rimMat = new THREE.MeshLambertMaterial({ color: PAL.cream });
+  const rimGeom = new THREE.CylinderGeometry(0.35, 0.35, 0.58, 10);
+
+  const wheelPositions = [
+    { x: -1.55, z: -2.6 },
+    { x:  1.55, z: -2.6 },
+    { x: -1.55, z:  2.3 },
+    { x:  1.55, z:  2.3 }
+  ];
+  wheelPositions.forEach(p => {
+    const wheel = new THREE.Mesh(wheelGeom, wheelMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(p.x, 0.75, p.z);
+    van.add(wheel);
+    const rim = new THREE.Mesh(rimGeom, rimMat);
+    rim.rotation.z = Math.PI / 2;
+    rim.position.set(p.x, 0.75, p.z);
+    van.add(rim);
+    WORLD.vanWheels.push(wheel);
+    WORLD.vanWheels.push(rim);
+  });
+
+  // Contact shadow (decal plane under van)
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 128;
+  const sctx = shadowCanvas.getContext('2d');
+  const grad = sctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(16,10,44,0.55)');
+  grad.addColorStop(1, 'rgba(16,10,44,0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 128, 128);
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+  const shadowMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.5, 8.5),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+  );
+  shadowMesh.rotation.x = -Math.PI / 2;
+  shadowMesh.position.y = 0.03;
+  van.add(shadowMesh);
+
+  // Starting position: central intersection with clear forward road
+  const start = tileToWorld(4, 3); // on road row tz=3
+  van.position.set(start.x, 0, start.z);
+  van.rotation.y = -Math.PI / 2;   // facing +X (eastward along tz=3 avenue)
+
+  // Van state
+  van.userData = {
+    velocity: 0,          // forward speed along local -Z
+    targetYaw: 0,         // intended yaw
+    maxSpeed: 14,
+    accel: 14,
+    brake: 22,
+    turnRate: 1.9
+  };
+
+  scene.add(van);
+  WORLD.van = van;
+  return van;
+}
+buildVan();
+
+// ============================================
+// INPUT — Keyboard + D-Pad + Tap-to-go
+// ============================================
+function setKey(code, down) {
+  if (code === 'ArrowUp' || code === 'KeyW')        STATE.keys.up    = down;
+  else if (code === 'ArrowDown' || code === 'KeyS') STATE.keys.down  = down;
+  else if (code === 'ArrowLeft' || code === 'KeyA') STATE.keys.left  = down;
+  else if (code === 'ArrowRight'|| code === 'KeyD') STATE.keys.right = down;
+  else if (code === 'Space') STATE.keys.action = down;
+}
+
+window.addEventListener('keydown', (e) => {
+  // Starting the game
+  if (!STATE.started && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault();
+    startGame();
+    return;
+  }
+  // Entering a building
+  if (STATE.started && !STATE.panelOpen && e.code === 'Space' && STATE.nearby) {
+    e.preventDefault();
+    openPanel(STATE.nearby);
+    return;
+  }
+  // Escape closes panel
+  if (STATE.panelOpen && e.code === 'Escape') {
+    closePanel();
+    return;
+  }
+  setKey(e.code, true);
+});
+window.addEventListener('keyup', (e) => setKey(e.code, false));
+
+// Intro overlay button / tap
+document.getElementById('enterBtn').addEventListener('click', () => startGame());
+document.getElementById('intro').addEventListener('click', (e) => {
+  if (!STATE.started) startGame();
+});
+
+// HUD enter-building button
+document.getElementById('enterBuilding').addEventListener('click', () => {
+  if (STATE.nearby) openPanel(STATE.nearby);
+});
+
+// D-Pad (mobile)
+document.querySelectorAll('#dpad button').forEach(btn => {
+  const dir = btn.dataset.dir;
+  const setDP = (v) => {
+    if (dir === 'action') {
+      if (v && STATE.nearby) openPanel(STATE.nearby);
+    } else {
+      STATE.dpad[dir] = v;
+      btn.classList.toggle('pressed', v);
+    }
+  };
+  btn.addEventListener('touchstart', (e) => { e.preventDefault(); setDP(true); }, { passive: false });
+  btn.addEventListener('touchend',   (e) => { e.preventDefault(); setDP(false); }, { passive: false });
+  btn.addEventListener('touchcancel',(e) => { e.preventDefault(); setDP(false); }, { passive: false });
+  btn.addEventListener('mousedown',  () => setDP(true));
+  btn.addEventListener('mouseup',    () => setDP(false));
+  btn.addEventListener('mouseleave', () => setDP(false));
+});
+
+// Tap-to-go — click on ground steers van toward that point
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+canvas.addEventListener('click', (e) => {
+  if (!STATE.started || STATE.panelOpen) return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObject(WORLD.ground, false);
+  if (hits.length) {
+    const p = hits[0].point;
+    STATE.tapGoal = new THREE.Vector3(p.x, 0, p.z);
+  }
+});
+
+// ============================================
+// VAN MOTION + COLLISION
+// ============================================
+function tileAt(worldX, worldZ) {
+  const tx = Math.floor(worldX / GRID.tile + GRID.size / 2);
+  const tz = Math.floor(worldZ / GRID.tile + GRID.size / 2);
+  return { tx, tz };
+}
+function isDrivable(worldX, worldZ) {
+  const { tx, tz } = tileAt(worldX, worldZ);
+  if (tx < 0 || tx >= GRID.size || tz < 0 || tz >= GRID.size) return false;
+  return isRoadTile(tx, tz);
+}
+
+function updateVan(dt, t) {
+  if (!WORLD.van || !STATE.started) return;
+  const v = WORLD.van;
+  const d = v.userData;
+
+  // Desired throttle / steer
+  let throttle = 0, steer = 0;
+  if (STATE.keys.up   || STATE.dpad.up)    throttle += 1;
+  if (STATE.keys.down || STATE.dpad.down)  throttle -= 1;
+  if (STATE.keys.left || STATE.dpad.left)  steer    += 1;
+  if (STATE.keys.right|| STATE.dpad.right) steer    -= 1;
+
+  // Tap-to-go auto drive
+  if (STATE.tapGoal && throttle === 0 && steer === 0) {
+    const dx = STATE.tapGoal.x - v.position.x;
+    const dz = STATE.tapGoal.z - v.position.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist < 4) { STATE.tapGoal = null; }
+    else {
+      const want = Math.atan2(dx, dz) + Math.PI;
+      // steer toward goal
+      let diff = want - v.rotation.y;
+      while (diff >  Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      steer = clamp(diff * 1.5, -1, 1);
+      throttle = clamp(1 - Math.abs(diff) * 0.7, 0.2, 1);
+    }
+  }
+
+  // Acceleration / braking
+  if (throttle > 0) d.velocity = Math.min(d.velocity + d.accel * dt * throttle, d.maxSpeed);
+  else if (throttle < 0) d.velocity = Math.max(d.velocity - d.accel * dt * 0.7, -d.maxSpeed * 0.45);
+  else d.velocity *= (1 - Math.min(1, d.brake * dt / 15));
+
+  // Turning — scale with speed so it doesn't pivot while still
+  const speedFactor = clamp(Math.abs(d.velocity) / 3, 0, 1);
+  v.rotation.y += steer * d.turnRate * dt * (0.35 + 0.65 * speedFactor);
+
+  // Forward is -Z in local space
+  const fwdX = -Math.sin(v.rotation.y);
+  const fwdZ = -Math.cos(v.rotation.y);
+
+  // Tentative step, with collision: only allow if next tile is road
+  const nx = v.position.x + fwdX * d.velocity * dt;
+  const nz = v.position.z + fwdZ * d.velocity * dt;
+
+  // Use a 1.2 radius probe in forward direction for stability
+  const probeX = nx + fwdX * 1.8;
+  const probeZ = nz + fwdZ * 1.8;
+
+  if (isDrivable(probeX, probeZ)) {
+    v.position.x = nx;
+    v.position.z = nz;
+  } else {
+    // slide along axis if the other component is OK
+    if (isDrivable(nx + fwdX * 1.8, v.position.z + 0)) v.position.x = nx;
+    else if (isDrivable(v.position.x, nz + fwdZ * 1.8)) v.position.z = nz;
+    else d.velocity *= 0.3;   // blocked — shed speed
+  }
+
+  // Clamp to world bounds
+  const lim = WORLD_EXTENT / 2 - 2;
+  v.position.x = clamp(v.position.x, -lim, lim);
+  v.position.z = clamp(v.position.z, -lim, lim);
+
+  // Wheel spin
+  const spin = d.velocity * dt * 2.2;
+  WORLD.vanWheels.forEach(w => { w.rotation.x += spin; });
+}
+
+// ============================================
+// CAMERA — intro cinematic → loose follow
+// ============================================
+const CAM = {
+  phase: 'idle',        // 'idle' | 'intro' | 'follow'
+  introStart: 0,
+  introDuration: 2.2,
+  followOffset: new THREE.Vector3(0, 9.5, 16),
+  topDown: new THREE.Vector3(0, 220, 180),
+  orbitT: 0
+};
+
+function updateCamera(dt, t) {
+  if (CAM.phase === 'idle') {
+    // Gentle orbit of the city while intro overlay is shown
+    CAM.orbitT += dt * 0.08;
+    const r = 210;
+    camera.position.x = Math.sin(CAM.orbitT) * r * 0.8;
+    camera.position.z = Math.cos(CAM.orbitT) * r;
+    camera.position.y = 180 + Math.sin(CAM.orbitT * 0.7) * 12;
+    camera.lookAt(0, 4, 0);
+    return;
+  }
+
+  if (CAM.phase === 'intro') {
+    const k = clamp((t - CAM.introStart) / CAM.introDuration, 0, 1);
+    const e = easeInOutCubic(k);
+    const van = WORLD.van;
+    const fwdX = -Math.sin(van.rotation.y);
+    const fwdZ = -Math.cos(van.rotation.y);
+    const desired = new THREE.Vector3(
+      van.position.x - fwdX * CAM.followOffset.z,
+      CAM.followOffset.y,
+      van.position.z - fwdZ * CAM.followOffset.z
+    );
+    const start = CAM.topDown;
+    camera.position.lerpVectors(start, desired, e);
+
+    const lookStart = new THREE.Vector3(0, 4, 0);
+    const lookEnd = new THREE.Vector3(van.position.x, 2, van.position.z);
+    const look = new THREE.Vector3().lerpVectors(lookStart, lookEnd, e);
+    camera.lookAt(look);
+
+    if (k >= 1) { CAM.phase = 'follow'; }
+    return;
+  }
+
+  if (CAM.phase === 'follow' && WORLD.van) {
+    const van = WORLD.van;
+    const fwdX = -Math.sin(van.rotation.y);
+    const fwdZ = -Math.cos(van.rotation.y);
+
+    // Loose follow: target sits behind the van, a bit elevated
+    const desired = new THREE.Vector3(
+      van.position.x - fwdX * CAM.followOffset.z,
+      CAM.followOffset.y,
+      van.position.z - fwdZ * CAM.followOffset.z
+    );
+    camera.position.lerp(desired, 0.07);
+
+    // Look slightly ahead of the van
+    const lookAt = new THREE.Vector3(
+      van.position.x + fwdX * 4,
+      2.2,
+      van.position.z + fwdZ * 4
+    );
+    const cur = new THREE.Vector3();
+    camera.getWorldDirection(cur);
+    // smooth lookAt via interpolated target
+    if (!CAM._look) CAM._look = lookAt.clone();
+    CAM._look.lerp(lookAt, 0.08);
+    camera.lookAt(CAM._look);
+  }
+}
+
+// ============================================
+// GAME START / PANEL STUBS (wired in Faz 6)
+// ============================================
+function startGame() {
+  if (STATE.started) return;
+  STATE.started = true;
+  document.getElementById('intro').classList.add('hidden');
+  document.getElementById('hud').classList.add('on');
+  CAM.phase = 'intro';
+  CAM.introStart = STATE.clock.elapsedTime;
+}
+
+// ============================================
+// PANEL — slide-in info panel
+// ============================================
+const panelEl   = document.getElementById('panel');
+const panelTag  = document.getElementById('panelTag');
+const panelTit  = document.getElementById('panelTitle');
+const panelCont = document.getElementById('panelContent');
+
+function renderPanelContent(info) {
+  const parts = [];
+  if (info.desc) parts.push('<p class="desc">' + info.desc + '</p>');
+
+  if (info.tags && info.tags.length) {
+    parts.push('<div class="tags">' +
+      info.tags.map(t => '<span>' + t + '</span>').join('') +
+      '</div>');
+  }
+
+  if (info.links && info.links.length) {
+    parts.push('<div class="links">' +
+      info.links.map(l =>
+        '<a href="' + l.href + '" target="_blank" rel="noopener">' +
+          '<span>' + (l.icon || '→') + '</span>' +
+          '<span>' + l.label + '</span>' +
+        '</a>'
+      ).join('') +
+      '</div>');
+  }
+
+  parts.push('<a class="cta" href="https://mindidai.com" target="_blank" rel="noopener">mindidai.com →</a>');
+  return parts.join('');
+}
+
+function openPanel(entry) {
+  if (STATE.panelOpen) return;
+  STATE.panelOpen = true;
+  const info = entry.info;
+  panelTag.textContent = info.tagSmall || 'MindID LAB';
+  panelTit.textContent = info.title;
+  panelCont.innerHTML = renderPanelContent(info);
+  panelEl.classList.add('open');
+  panelEl.setAttribute('aria-hidden', 'false');
+
+  if (!STATE.discovered.has(info.id)) {
+    STATE.discovered.add(info.id);
+    document.getElementById('discCount').textContent = STATE.discovered.size;
+    if (STATE.discovered.size === INTERACTIVE.length) {
+      document.getElementById('hudHint').textContent = '✦ Tüm şehir keşfedildi · Teşekkürler';
+    }
+  }
+
+  // Dampen input while panel is open
+  Object.keys(STATE.keys).forEach(k => STATE.keys[k] = false);
+  Object.keys(STATE.dpad).forEach(k => STATE.dpad[k] = false);
+}
+
+function closePanel() {
+  if (!STATE.panelOpen) return;
+  STATE.panelOpen = false;
+  panelEl.classList.remove('open');
+  panelEl.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('panelClose').addEventListener('click', closePanel);
+
+// ============================================
+// NPC TRAFFIC — 3 vans looping along road circuits
+// ============================================
+function buildNPCVan(color, scale) {
+  const grp = new THREE.Group();
+  const bodyMat = new THREE.MeshLambertMaterial({ color });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 5.2), bodyMat);
+  body.position.y = 1.6;
+  grp.add(body);
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(2.3, 0.1, 5.0),
+    new THREE.MeshLambertMaterial({ color: PAL.cream })
+  );
+  roof.position.y = 2.55;
+  grp.add(roof);
+  // Simple wheels
+  const wGeom = new THREE.CylinderGeometry(0.55, 0.55, 0.4, 10);
+  const wMat = new THREE.MeshLambertMaterial({ color: PAL.black });
+  [[-1.2, -1.8], [1.2, -1.8], [-1.2, 1.8], [1.2, 1.8]].forEach(p => {
+    const w = new THREE.Mesh(wGeom, wMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(p[0], 0.55, p[1]);
+    grp.add(w);
+  });
+  // Contact shadow
+  const shCanvas = document.createElement('canvas');
+  shCanvas.width = shCanvas.height = 64;
+  const sctx = shCanvas.getContext('2d');
+  const g = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  g.addColorStop(0, 'rgba(16,10,44,0.45)');
+  g.addColorStop(1, 'rgba(16,10,44,0)');
+  sctx.fillStyle = g;
+  sctx.fillRect(0, 0, 64, 64);
+  const shTex = new THREE.CanvasTexture(shCanvas);
+  const sh = new THREE.Mesh(
+    new THREE.PlaneGeometry(4, 7),
+    new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })
+  );
+  sh.rotation.x = -Math.PI / 2;
+  sh.position.y = 0.03;
+  grp.add(sh);
+
+  grp.scale.setScalar(scale);
+  return grp;
+}
+
+const npcRoutes = [
+  // Outer clockwise loop
+  [ { tx:0, tz:0 }, { tx:9, tz:0 }, { tx:9, tz:9 }, { tx:0, tz:9 } ],
+  // Inner cross rectangle
+  [ { tx:3, tz:3 }, { tx:6, tz:3 }, { tx:6, tz:6 }, { tx:3, tz:6 } ],
+  // Mid horizontal ping-pong loop
+  [ { tx:0, tz:3 }, { tx:9, tz:3 }, { tx:9, tz:6 }, { tx:0, tz:6 } ]
+];
+const npcColors = [0xcbb58a, 0x1c1242, 0x5a4a8a];
+
+npcRoutes.forEach((route, i) => {
+  const van = buildNPCVan(npcColors[i], 0.85);
+  const start = tileToWorld(route[0].tx, route[0].tz);
+  van.position.set(start.x, 0, start.z);
+  van.userData = {
+    route,
+    idx: 1,
+    speed: 7 + i * 1.5
+  };
+  scene.add(van);
+  WORLD.npcVans.push(van);
+});
+
+function updateNPCs(dt, t) {
+  WORLD.npcVans.forEach(v => {
+    const u = v.userData;
+    const target = tileToWorld(u.route[u.idx].tx, u.route[u.idx].tz);
+    const dx = target.x - v.position.x;
+    const dz = target.z - v.position.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist < 1.5) {
+      u.idx = (u.idx + 1) % u.route.length;
+      return;
+    }
+    const dirX = dx / dist, dirZ = dz / dist;
+    v.position.x += dirX * u.speed * dt;
+    v.position.z += dirZ * u.speed * dt;
+    // Face movement (forward = -Z so invert)
+    const yaw = Math.atan2(dirX, dirZ) + Math.PI;
+    // smooth yaw
+    let cy = v.rotation.y;
+    let diff = yaw - cy;
+    while (diff >  Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    v.rotation.y = cy + diff * Math.min(1, dt * 4);
+  });
+}
+
+// ============================================
+// Resize
+// ============================================
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', onResize);
+
+// ============================================
+// Game Loop
+// ============================================
+STATE.clock = new THREE.Clock();
+
+function tick() {
+  const dt = Math.min(STATE.clock.getDelta(), 0.05);
+  const t = STATE.clock.elapsedTime;
+
+  // Per-phase update hooks (assigned later)
+  if (typeof updateIntro === 'function')     updateIntro(dt, t);
+  if (typeof updateVan === 'function')       updateVan(dt, t);
+  if (typeof updateCamera === 'function')    updateCamera(dt, t);
+  if (typeof updateNPCs === 'function')      updateNPCs(dt, t);
+  if (typeof updateProximity === 'function') updateProximity(dt, t);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// Kick off after first frame — hide loader
+function boot() {
+  const loader = document.getElementById('loader');
+  if (loader) {
+    loader.style.opacity = '0';
+    setTimeout(() => loader.remove(), 700);
+  }
+  // Show D-pad on touch devices or narrow viewports
+  if (STATE.mobile || window.innerWidth < 820) {
+    document.getElementById('dpad').classList.add('on');
+  }
+
+  tick();
+}
+// Wait one frame so CSS paints
+requestAnimationFrame(() => requestAnimationFrame(boot));
+</script>
+</body>
+</html>
